@@ -6,7 +6,7 @@ to Tern. A herdr space is a Tern session.
 | Key | Effect |
 | --- | --- |
 | ⌘⇧1 … ⌘⇧9 | Show the Nth session in the vertical tab list's order (hosts in host order) |
-| ⌘W | Close the focused block. A session's last block leaves it empty; ⌘W on an empty session ends it through Tern's own command, so the close confirmation and locks still apply |
+| ⌘W | Close the focused block. Only an agent (omp and the like, even idle), a shell running a command or a block with unsaved edits goes through Tern's close confirmation; an idle shell, a file, a browser and other blocks close at once. A session's last block leaves it empty; ⌘W on an empty session ends it through Tern's own command, so the close confirmation and locks still apply |
 | ⌘⇧W | Close the current session, never a host's default |
 | ctrl+alt+shift+R | Rename the tab in a terminal or agent block; in other views, run that view's ⌘R action (a browser reloads) |
 | ctrl+alt+shift+C | Open the block note in a terminal or agent block; in other views, run that view's ⇧⌘C action |

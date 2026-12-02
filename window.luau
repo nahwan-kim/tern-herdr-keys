@@ -213,12 +213,32 @@ for n = 1, 9 do
 	})
 end
 
+-- Whether closing pane goes through Tern's confirmation (settings.json confirm_close): an agent
+-- that has not exited (omp and the like, even idle), a shell running a command, or a block with
+-- unsaved edits. Anything else (an idle shell, a file, a browser, a git block, …) closes at once.
+local function needs_confirm(cx: WindowCx, pane: number): boolean
+	for _, a in cx.agents:list() do
+		if a.pane == pane then
+			return a.state ~= "exited"
+		end
+	end
+	local info = cx.session:pane(pane)
+	if not info then
+		return true
+	end
+	if info.kind == "agent" or info.kind == "terminal" then
+		return info.exited == nil and (info.kind == "agent" or info.busy == true or info.running ~= nil)
+	end
+	local read = cx.session:read(pane, { lines = 1, scrollback = false })
+	return type(read) == "table" and (read :: any).dirty == true
+end
+
 -- ⌘W, the palette's Close block and a block's close button: on a session with no blocks left it
 -- ends the session instead, through Tern's own command so the close confirmation and session
 -- locks still apply. The session's last block only empties it, so a second ⌘W is what ends it.
 -- An empty session stays when it has parked blocks (a parked pane has no tab, so any parked
 -- block on this host counts), when it is the host's only session, or when it is the host's
--- default.
+-- default. A block that needs no confirmation (needs_confirm) closes without Tern's sheet.
 tern.override("close_pane", function(cx: WindowCx): boolean?
 	if MOBILE then
 		return false
@@ -242,9 +262,12 @@ tern.override("close_pane", function(cx: WindowCx): boolean?
 		end
 	end
 	local default = is_default(cx, cur)
+	local focused = cx.session:focused()
 	if blocks == 0 and not parked and #sessions_on(cx, cur.host) > 1 and not default then
 		cx:command("close_session")
-	elseif cx.session:focused() then
+	elseif focused and not cur.locked and not needs_confirm(cx, focused) then
+		cx.layout:close(focused)
+	elseif focused then
 		cx:command("close_pane")
 	elseif default then
 		cx:toast("info", "기본 스페이스는 닫지 않아요", cur.name)
