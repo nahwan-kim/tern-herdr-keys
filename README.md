@@ -27,6 +27,9 @@ tern plugin install github.com/nahwan-kim/tern-herdr-keys
 
 - **⌘N:** plugin keys cannot take this Tern default, so map it in `settings.json`:
   `"keybinds": { "cmd+n": "new_session" }`.
+- **Empty sessions:** since Tern 0.9.41 a session closes with its last tab unless `settings.json` has
+  `"close_empty_sessions": false` (Settings › Closing). Without it the first ⌘W on a session's last block ends the
+  session, so the empty-session step above never happens.
 - **⌘R and ⇧⌘C:** Tern's text input takes these before its keymap. A Karabiner rule active while Tern is frontmost
   sends them as ctrl+alt+shift+R / ctrl+alt+shift+C.
 
