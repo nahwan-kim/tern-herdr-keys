@@ -161,7 +161,9 @@ local function schedule()
 	tern.timer(40, function(cx: WindowCx?)
 		scheduled = false
 		if cx then
-			local ok, err = pcall(pin, cx)
+			local ok, err = pcall(function()
+				pin(cx)
+			end)
 			if not ok then
 				tern.log.warn("pin failed:", err)
 			end
@@ -188,7 +190,8 @@ local function ordered(cx: WindowCx): { ManagedSession }
 	end
 	local out: { ManagedSession } = {}
 	for i = 1, count + 1 do
-		for _, s in by_slot[i] or {} do
+		local list: { ManagedSession } = by_slot[i] or {}
+		for _, s in list do
 			table.insert(out, s)
 		end
 	end
@@ -246,7 +249,8 @@ tern.override("close_pane", function(cx: WindowCx): boolean?
 	local cur = cx.sessions:current()
 	local host = hosts_by_id(cx)[cur.host]
 	local on_host: { [number]: boolean } = {}
-	for _, p in if host then host.panes else {} do
+	local host_panes: { number } = if host then host.panes else {}
+	for _, p in host_panes do
 		on_host[p] = true
 	end
 	local tab_session: { [number]: number } = {}
@@ -315,7 +319,9 @@ tern.command({
 -- ⌘R and ⇧⌘C only have view chords by default (SQLite, canvas), and a typed chord whose
 -- defaults are view chords goes to the focused program before Tern's keymap, so no keybind can
 -- take them. Karabiner turns them into these free chords while Tern is frontmost
--- (~/.config/karabiner/karabiner.json, rule "Tern: ⌘R/⌘L/⇧⌘C …"; ⌘L goes to Agent Tabs' ⌘⌥⇧L).
+-- (~/.config/karabiner/karabiner.json, rule "Tern: ⌘R/⌘L/⇧⌘C …"; ⌘L goes to Agent Tabs' ⌘⌥⇧L,
+-- whose command keeps ⌘L's own actions itself: in Tern 0.9.44 `cx:action` cannot run another
+-- plugin's command, so this plugin cannot hand ⌘L to Agent Tabs).
 -- In a terminal or agent block they rename the tab and open the block note; elsewhere the key
 -- keeps doing what it does there: ⌘R reloads a browser page, and a code view, SQLite or canvas
 -- block runs its own actions for the key, read from the keymap in effect.
@@ -329,7 +335,8 @@ local function view_actions(cx: WindowCx, kind: string?, chord: string): boolean
 		return false
 	end
 	local ran = false
-	for _, name in cx.actions:keys()[chord] or {} do
+	local names: { string } = cx.actions:keys()[chord] or {}
+	for _, name in names do
 		if string.sub(name, 1, #prefix) == prefix then
 			ran = true
 			local ok, err = pcall(function()

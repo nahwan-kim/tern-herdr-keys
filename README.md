@@ -33,6 +33,14 @@ tern plugin install github.com/nahwan-kim/tern-herdr-keys
 - **⌘R and ⇧⌘C:** Tern's text input takes these before its keymap. A Karabiner rule active while Tern is frontmost
   sends them as ctrl+alt+shift+R / ctrl+alt+shift+C.
 
+## Develop
+
+```sh
+tern plugin types . && luau-lsp analyze --definitions=tern.d.luau --platform=standard window.luau
+```
+
+`tern plugin types .` writes `tern.d.luau` (ignored by git) for the installed Tern's API.
+
 ## License
 
 MIT
