@@ -220,14 +220,17 @@ end
 -- that has not exited (omp and the like, even idle), a shell running a command, or a block with
 -- unsaved edits. Anything else (an idle shell, a file, a browser, a git block, …) closes at once.
 local function needs_confirm(cx: WindowCx, pane: number): boolean
-	for _, a in cx.agents:list() do
-		if a.pane == pane then
-			return a.state ~= "exited"
-		end
-	end
 	local info = cx.session:pane(pane)
 	if not info then
 		return true
+	end
+	-- Shells running omp and plugin chat blocks can both appear in the agent list.
+	if info.kind ~= "file" then
+		for _, a in cx.agents:list() do
+			if a.pane == pane then
+				return a.state ~= "exited"
+			end
+		end
 	end
 	if info.kind == "agent" or info.kind == "terminal" then
 		return info.exited == nil and (info.kind == "agent" or info.busy == true or info.running ~= nil)
@@ -247,6 +250,16 @@ tern.override("close_pane", function(cx: WindowCx): boolean?
 		return false
 	end
 	local cur = cx.sessions:current()
+	local focused = cx.session:focused()
+	if focused then
+		if cur.locked or needs_confirm(cx, focused) then
+			cx:command("close_pane")
+		else
+			cx.layout:close(focused)
+		end
+		return true
+	end
+
 	local host = hosts_by_id(cx)[cur.host]
 	local on_host: { [number]: boolean } = {}
 	local host_panes: { number } = if host then host.panes else {}
@@ -266,13 +279,8 @@ tern.override("close_pane", function(cx: WindowCx): boolean?
 		end
 	end
 	local default = is_default(cx, cur)
-	local focused = cx.session:focused()
 	if blocks == 0 and not parked and #sessions_on(cx, cur.host) > 1 and not default then
 		cx:command("close_session")
-	elseif focused and not cur.locked and not needs_confirm(cx, focused) then
-		cx.layout:close(focused)
-	elseif focused then
-		cx:command("close_pane")
 	elseif default then
 		cx:toast("info", "기본 스페이스는 닫지 않아요", cur.name)
 	end
